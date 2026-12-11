@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UXDriven® — Do ruído ao produto</title>
+  <meta name="claude:search" content="Site-conceito de um estúdio digital em que o scroll conduz uma câmera por um mundo 3D contínuo. O visitante passa por nove ambientes (ruído, sala de pesquisa, fábrica de componentes, vitrine de serviços, um monólito com mergulho pela tela, o interior do produto, time-lapse, sala de controle e deploy aéreo). Visual escuro com verde-limão, no estilo de sites experimentais em WebGL e Three.js." />
+  <meta name="description" content="UXDriven® — estúdio de design, código e inteligência. Do ruído ao produto: pesquisa, design, engenharia e IA." />
+  <meta name="theme-color" content="#080a0b" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none'%3E%3Cpath d='M17 19V53C17 73 30 85 50 85C70 85 83 73 83 53V19' stroke='%23D7FF5F' stroke-width='12' stroke-linecap='round'/%3E%3Ccircle cx='50' cy='50' r='9' fill='%23F0F3EA'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;700&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div class="preloader" id="preloader" aria-hidden="true">
+    <div class="preloader-grain"></div>
+    <div class="preloader-inner">
+      <div class="preloader-top"><span>UXDRIVEN®</span><span>ESTÚDIO DIGITAL // BRASIL</span></div>
+      <div class="preloader-word" aria-label="UXDriven"><span>UX</span><span class="preloader-drawn">Driven<span class="preloader-caret"></span></span></div>
+      <div class="preloader-track"><span></span></div>
+      <div class="preloader-bottom"><span>DESIGN × CÓDIGO × INTELIGÊNCIA</span><span id="loading-number">00%</span></div>
+    </div>
+  </div>
+  <script>
+  (() => {
+    const overlay = document.getElementById('preloader');
+    const number = document.getElementById('loading-number');
+    const bar = overlay.querySelector('.preloader-track span');
+    const key = 'uxdriven-production-intro-seen';
+    let seen = false;
+    try { seen = sessionStorage.getItem(key) === 'yes'; } catch (_) {}
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || seen) { overlay.remove(); return; }
+    document.documentElement.classList.add('scroll-intro-loading');
+    const start = performance.now();
+    const minimum = 1780;
+    let ready = false, finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      number.textContent = '100%';
+      bar.style.transform = 'translateX(0)';
+      overlay.classList.add('done');
+      document.documentElement.classList.remove('scroll-intro-loading');
+      try { sessionStorage.setItem(key, 'yes'); } catch (_) {}
+      setTimeout(() => overlay.remove(), 1200);
+    };
+    window.addEventListener('uxdriven:scene-ready', () => { ready = true; }, { once: true });
+    const tick = now => {
+      if (finished) return;
+      const elapsed = now - start;
+      if (ready && elapsed >= minimum) { finish(); return; }
+      const ratio = Math.min(elapsed / minimum, .97);
+      number.textContent = String(Math.round(ratio * 100)).padStart(2, '0') + '%';
+      bar.style.transform = 'translateX(' + ((ratio - 1) * 100) + '%)';
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    // Never trap the visitor behind the intro if WebGL, fonts or JS fail.
+    setTimeout(finish, 6500);
+    window.addEventListener('pageshow', e => { if (e.persisted) finish(); });
+  })();
+  </script>
+  <a class="skip" href="#contato">Pular para o contato</a>
+
+  <header class="nav">
+    <a class="brand" href="#topo" data-go="noise" aria-label="UXDriven, início">
+      <svg viewBox="0 0 100 100" fill="none" aria-hidden="true"><path d="M17 19V53C17 73 30 85 50 85C70 85 83 73 83 53V19" stroke="#D7FF5F" stroke-width="12" stroke-linecap="round"/><circle cx="50" cy="50" r="9" fill="#F0F3EA"/><path d="M50 17V32" stroke="#D7FF5F" stroke-width="7" stroke-linecap="round"/></svg>
+      <span>uxdriven.</span>
+    </a>
+    <nav aria-label="Ambientes">
+      <a href="#descobrir" data-go="research">Descobrir</a>
+      <a href="#desenhar" data-go="factory">Desenhar</a>
+      <a href="#servicos" data-go="showcase">O que fazemos</a>
+      <a href="#construir" data-go="build">Construir</a>
+      <a href="#evoluir" data-go="control">Evoluir</a>
+    </nav>
+    <a class="btn btn-ghost" href="#contato">Vamos criar algo <span aria-hidden="true">↗</span></a>
+  </header>
+
+  <canvas id="gl" aria-hidden="true"></canvas>
+  <div class="flash" aria-hidden="true"></div>
+
+  <div class="hud" aria-hidden="true">
+    <span class="hud-stage">01 / Ruído</span>
+    <span class="hud-build">build <b class="hud-ver">v0.1</b> · commit <b class="hud-commit">#001</b></span>
+    <i class="hud-bar"><i></i></i>
+  </div>
+  <div class="debug" hidden></div>
+
+  <!-- A trilha: só dá altura ao scroll. Quem se move é a câmera. -->
+  <div class="track" id="topo" aria-hidden="true"></div>
+
+  <main class="panels">
+    <!-- 01 · Ruído -->
+    <section class="panel p-hero" data-ch="noise" data-in="-1" data-out="0.24" aria-labelledby="t-hero">
+      <div class="in">
+        <p class="eyebrow"><i></i> Creative technology studio · Brasil / worldwide</p>
+        <h1 id="t-hero">Design que entende <em>pessoas.</em><br />Tecnologia que move <u>negócios.</u></h1>
+        <p class="lead">Estratégia de UX, interfaces memoráveis, engenharia de alta performance e inteligência artificial, tudo conectado ao que importa: o usuário.</p>
+        <div class="ctas">
+          <a class="btn btn-lime" href="#contato">Vamos criar algo <span aria-hidden="true">↗</span></a>
+          <a class="btn btn-ghost" href="#descobrir" data-go="research">Entrar no estúdio</a>
+        </div>
+        <p class="hint" aria-hidden="true"><span></span> role para atravessar o estúdio</p>
+      </div>
+    </section>
+    <section class="panel" data-ch="noise" data-in="0.55" data-out="0.86">
+      <div class="in">
+        <p class="eyebrow">01 / Nosso olhar</p>
+        <h2>O digital já tem muito ruído. <em>Falta direção.</em></h2>
+        <p>Cada projeto começa no caos: opiniões, telas soltas, dados sem dono. Nosso trabalho é puxar tudo para o mesmo eixo.</p>
+      </div>
+    </section>
+
+    <!-- 02 · Sala de pesquisa -->
+    <section class="panel" id="descobrir" data-ch="research" data-in="0.04" data-out="0.96" aria-labelledby="t-disc">
+      <div class="in">
+        <p class="eyebrow">02 / Descobrir</p>
+        <h2 id="t-disc">Antes da tela, <em>as pessoas.</em></h2>
+        <p>Entrevistas, dados e observação viram um mapa de afinidade. O que parecia opinião solta se agrupa em padrões que dá para projetar.</p>
+      </div>
+    </section>
+
+    <!-- 03 · Fábrica -->
+    <section class="panel" id="desenhar" data-ch="factory" data-in="0.04" data-out="0.96" aria-labelledby="t-des">
+      <div class="in">
+        <p class="eyebrow">03 / Desenhar</p>
+        <h2 id="t-des">Do rabisco <em>ao sistema.</em></h2>
+        <p>Wireframes entram, componentes saem. Fluxos, grid e tokens viram um design system que escala.</p>
+      </div>
+    </section>
+
+    <!-- 04 · Vitrine -->
+    <section class="panel p-show" id="servicos" data-ch="showcase" data-in="0.03" data-out="0.95" aria-labelledby="t-show">
+      <div class="in">
+        <p class="eyebrow">04 / O que fazemos · <span class="svc-n">1/4</span></p>
+        <h2 id="t-show" class="sr">O que fazemos</h2>
+        <ol class="svc">
+          <li><h3>Sites & landing pages</h3><p>Páginas rápidas, bonitas e feitas para converter.</p></li>
+          <li><h3>Visual & UX/UI design</h3><p>Produtos digitais que as pessoas entendem na primeira tela.</p></li>
+          <li><h3>Engenharia de produto</h3><p>Apps, plugins, MCP servers, agentes e bots.</p></li>
+          <li><h3>Integrações com IA</h3><p>Agentes, integrações e automações ligados ao seu negócio.</p></li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- 05 · Monólito -->
+    <section class="panel" data-ch="monolith" data-in="0.04" data-out="0.6" aria-labelledby="t-mono">
+      <div class="in">
+        <p class="eyebrow">05 / O produto</p>
+        <h2 id="t-mono">Por fora, uma tela. <em>Por dentro, um sistema.</em></h2>
+        <p>Continue rolando: vamos entrar.</p>
+      </div>
+    </section>
+
+    <!-- 06 · Construir (dentro do produto) -->
+    <section class="panel" id="construir" data-ch="build" data-in="0.08" data-out="0.97" aria-labelledby="t-build">
+      <div class="in">
+        <p class="eyebrow">06 / Construir</p>
+        <h2 id="t-build">Código que aguenta <em>o mundo real.</em></h2>
+        <pre class="term" aria-label="Exemplo de código"><code class="term-code"></code><span class="caret"></span></pre>
+      </div>
+    </section>
+
+    <!-- 07 · Time-lapse -->
+    <section class="panel p-lapse" data-ch="lapse" data-in="0.02" data-out="0.97" aria-labelledby="t-lapse">
+      <div class="lapse">
+        <div class="lapse-copy">
+          <p class="eyebrow">07 / A mesma tela, cinco vezes</p>
+          <h2 id="t-lapse">Bonito atrai. Usável conecta. <em>Performance transforma.</em></h2>
+          <p class="lapse-step"><b class="lapse-n">1/5</b> <span class="lapse-name">Rabisco</span></p>
+          <p class="lapse-desc">A ideia no papel: o que a pessoa precisa fazer, em três traços.</p>
+          <ol class="lapse-ticks" aria-hidden="true"><li></li><li></li><li></li><li></li><li></li></ol>
+          <p class="note">Conceito demonstrativo “Nova”, não é caso de cliente.</p>
+        </div>
+        <div class="device" role="img" aria-label="A mesma tela de agendamento evoluindo de rabisco a produto final">
+            <!-- 1 · Rabisco -->
+            <div class="layer l1">
+              <svg viewBox="0 0 300 600" aria-hidden="true"><g class="sk"><path d="M28 54c60-3 150 2 240-1"/><path d="M30 40c8 0 14 6 14 14s-6 14-14 14"/><path d="M34 110c70 4 160-3 232 2M34 140c50 2 100-1 150 1"/><path d="M36 200c-2 40 1 80 0 110 74-2 150 3 228-1 2-40-2-76 1-110-80 3-150-2-229 1z"/><path d="M50 340c60 2 120-1 200 1M50 380c60-2 120 1 200-1M50 420c40 2 80 0 120 1"/><path d="M44 500c70-3 140 3 212 0 2 14-1 28 1 40-74 2-140-2-212 1-2-14 1-27-1-41z"/><path d="M118 522h64"/></g><text x="150" y="262" class="skt">calendário?</text></svg>
+            </div>
+            <!-- 2 · Wireframe -->
+            <div class="layer l2"><div class="ph"><i class="b w40"></i><i class="b w70 t"></i><i class="b w50"></i><div class="box cal"></div><i class="b"></i><i class="b"></i><i class="b w60"></i><div class="box btn"></div></div></div>
+            <!-- 3 · UI -->
+            <div class="layer l3"><div class="ph scr"><p class="ui-k">Olá, Marina</p><p class="ui-h">Agende sua consulta</p><div class="cal-ui"><span>S</span><span>T</span><span>Q</span><span>Q</span><span>S</span><span>12</span><span>13</span><span class="on">14</span><span>15</span><span>16</span></div><div class="slots"><span>09:00</span><span class="on">14:30</span><span>16:00</span></div><p class="ui-s">Dra. Helena Prado · Clínica geral</p><b class="ui-btn">Confirmar horário</b></div></div>
+            <!-- 4 · Produto com dados -->
+            <div class="layer l4"><div class="ph scr data"><p class="ui-k">Qui, 18 de dezembro</p><p class="ui-h">3 horários livres hoje</p><div class="bars"><i style="--h:40%"></i><i style="--h:70%"></i><i style="--h:55%"></i><i style="--h:90%"></i><i style="--h:35%"></i><i style="--h:65%"></i></div><div class="row-i"><b>14:30</b><span>Dra. Helena Prado</span><em>4,9 ★</em></div><div class="row-i"><b>16:00</b><span>Dr. Caio Lins</span><em>4,8 ★</em></div><div class="row-i"><b>17:15</b><span>Dra. Ana Reis</span><em>5,0 ★</em></div><b class="ui-btn">Confirmar 14:30</b></div></div>
+            <!-- 5 · Evoluído com IA -->
+            <div class="layer l5"><div class="ph scr dark"><p class="ui-k">Assistente Nova</p><div class="msg me">Preciso de um horário depois do trabalho.</div><div class="msg ai">Encontrei 17:15 com a Dra. Ana Reis, a 8 min de você. Reservo?</div><div class="msg me s">Pode reservar.</div><div class="done"><b>✓</b> Reservado · lembrete às 16:30</div><div class="input">Pergunte qualquer coisa…</div></div></div>
+          </div>
+      </div>
+    </section>
+
+    <!-- 08 · Sala de controle -->
+    <section class="panel" id="evoluir" data-ch="control" data-in="0.38" data-out="0.97" aria-labelledby="t-evo">
+      <div class="in">
+        <p class="eyebrow">08 / Evoluir</p>
+        <h2 id="t-evo">Inteligência <em>conectada.</em></h2>
+        <div class="dash">
+          <div class="kpis">
+            <div><span>Conversão</span><b class="kpi" data-to="4.8" data-dec="1" data-suf="%">0</b></div>
+            <div><span>Tempo na tarefa</span><b class="kpi" data-to="-38" data-dec="0" data-suf="%">0</b></div>
+            <div><span>Automações</span><b class="kpi" data-to="12" data-dec="0" data-suf="">0</b></div>
+          </div>
+          <svg class="spark" viewBox="0 0 300 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M0 60 L30 56 L60 58 L90 47 L120 50 L150 38 L180 40 L210 27 L240 24 L270 14 L300 8"/></svg>
+          <p class="note">Simulação ilustrativa: nenhuma métrica real de cliente.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09 · Deploy -->
+    <section class="panel p-deploy" data-ch="deploy" data-in="0.55" data-out="2" aria-labelledby="t-dep">
+      <div class="in">
+        <p class="eyebrow">09 / Deploy</p>
+        <h2 id="t-dep">Do ruído <em>ao produto.</em></h2>
+        <p class="deploy-log" aria-hidden="true"><span>✓ build</span><span>✓ testes</span><span>✓ lighthouse</span><span>✓ no ar</span></p>
+      </div>
+    </section>
+  </main>
+
+  <section class="contact wrap" id="contato" aria-labelledby="t-contato">
+    <div>
+      <p class="eyebrow">10 / Contato</p>
+      <h2 id="t-contato">Vamos criar <em>algo?</em></h2>
+      <p>Conta o desafio. A gente responde com um caminho, não com um orçamento genérico.</p>
+      <ul class="contact-list">
+        <li><span>WhatsApp</span><a href="https://wa.me/5581996505291">(81) 99650-5291</a></li>
+        <li><span>E-mail</span><a href="mailto:vitor.lucianetti@gmail.com">vitor.lucianetti@gmail.com</a></li>
+      </ul>
+    </div>
+    <form class="brief" novalidate>
+      <label>Seu nome<input name="nome" autocomplete="name" required /></label>
+      <label>E-mail<input name="email" type="email" autocomplete="email" required /></label>
+      <label>O que você quer construir?
+        <select name="tipo">
+          <option>Site ou landing page</option>
+          <option>Produto digital / app</option>
+          <option>Integração com IA</option>
+          <option>Ainda não sei</option>
+        </select>
+      </label>
+      <label>Conte um pouco<textarea name="msg" rows="4"></textarea></label>
+      <button class="btn btn-lime" type="submit">Preparar briefing <span aria-hidden="true">↗</span></button>
+      <p class="form-status" role="status"></p>
+      <div class="brief-send" hidden>
+        <a class="btn btn-lime" data-send-whatsapp href="https://wa.me/5581996505291" target="_blank" rel="noopener noreferrer">Enviar pelo WhatsApp ↗</a>
+        <a class="btn btn-ghost" data-send-email href="mailto:vitor.lucianetti@gmail.com">Enviar por e-mail ↗</a>
+      </div>
+    </form>
+  </section>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>© UXDriven® · Design, código & inteligência</span>
+      <span>Estúdio digital · Brasil</span>
+    </div>
+  </footer>
+
+  <script type="module" src="/src/main.ts"></script>
+</body>
+</html>
