@@ -52,7 +52,7 @@ const lapseN = $('.lapse-n'), lapseName = $('.lapse-name'), lapseDesc = $('.laps
 const lapseTicks = $$('.lapse-ticks li');
 const kpis = $$('.kpi');
 const spark = $<SVGElement>('.spark');
-const deployLog = $('.deploy-log span');
+const deployLog = $$('.deploy-log span');
 const releaseShowcase = $('.release-showcase');
 const hud = $('.hud'), hudStage = $('.hud-stage'), hudVer = $('.hud-ver'), hudCommit = $('.hud-commit'), hudBar = $('.hud-bar i');
 
