@@ -146,6 +146,12 @@ function updateHTML() {
    WebGL sob demanda (o texto aparece antes)
 ------------------------------------------------------------------- */
 let gl: Engine | null = null;
+let sceneReady = false;
+function signalSceneReady() {
+  if (sceneReady) return;
+  sceneReady = true;
+  window.dispatchEvent(new Event('uxdriven:scene-ready'));
+}
 const mouse = { x: 0, y: 0 };
 addEventListener('pointermove', (e) => { mouse.x = (e.clientX / innerWidth) * 2 - 1; mouse.y = -(e.clientY / innerHeight) * 2 + 1; }, { passive: true });
 let needsResize = false;
@@ -160,6 +166,7 @@ function frame(now: number) {
   if (gl && scrollY < trackLen() + innerHeight) {
     if (needsResize) { gl.resize(); needsResize = false; }
     const r = gl.frame(RM ? 0 : (now - t0) / 1000, g, ch, mouse);
+    signalSceneReady();
     if (DEBUG) debug.textContent = `g ${g.toFixed(4)}\n${CHAPTERS.map((c) => `${c.id.padEnd(9)} ${ch[c.id].toFixed(3)}`).join('\n')}\ncam ${r.pos.x.toFixed(1)}, ${r.pos.y.toFixed(1)}, ${r.pos.z.toFixed(1)}`;
   }
   requestAnimationFrame(frame);
@@ -175,8 +182,8 @@ const fontsReady = Promise.race([
 ]);
 fontsReady
   .then(() => import('./world/engine'))
-  .then(({ createEngine }) => { gl = createEngine(RM); if (!gl) document.documentElement.classList.add('no-gl'); })
-  .catch((err) => { console.error(err); document.documentElement.classList.add('no-gl'); });
+  .then(({ createEngine }) => { gl = createEngine(RM); if (!gl) { document.documentElement.classList.add('no-gl'); signalSceneReady(); } })
+  .catch((err) => { console.error(err); document.documentElement.classList.add('no-gl'); signalSceneReady(); });
 
 /* ------------------------------------------------------------------
    Formulário (no site final: Formspree, Resend ou CRM)

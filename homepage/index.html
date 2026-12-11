@@ -14,6 +14,54 @@
   <link rel="stylesheet" href="/src/style.css" />
 </head>
 <body>
+  <div class="preloader" id="preloader" aria-hidden="true">
+    <div class="preloader-grain"></div>
+    <div class="preloader-inner">
+      <div class="preloader-top"><span>UXDRIVEN®</span><span>ESTÚDIO DIGITAL // BRASIL</span></div>
+      <div class="preloader-word" aria-label="UXDriven"><span>UX</span><span class="preloader-drawn">Driven<span class="preloader-caret"></span></span></div>
+      <div class="preloader-track"><span></span></div>
+      <div class="preloader-bottom"><span>DESIGN × CÓDIGO × INTELIGÊNCIA</span><span id="loading-number">00%</span></div>
+    </div>
+  </div>
+  <script>
+  (() => {
+    const overlay = document.getElementById('preloader');
+    const number = document.getElementById('loading-number');
+    const bar = overlay.querySelector('.preloader-track span');
+    const key = 'uxdriven-scroll-v2-intro-seen';
+    let seen = false;
+    try { seen = sessionStorage.getItem(key) === 'yes'; } catch (_) {}
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || seen) { overlay.remove(); return; }
+    document.documentElement.classList.add('scroll-intro-loading');
+    const start = performance.now();
+    const minimum = 1780;
+    let ready = false, finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      number.textContent = '100%';
+      bar.style.transform = 'translateX(0)';
+      overlay.classList.add('done');
+      document.documentElement.classList.remove('scroll-intro-loading');
+      try { sessionStorage.setItem(key, 'yes'); } catch (_) {}
+      setTimeout(() => overlay.remove(), 1200);
+    };
+    window.addEventListener('uxdriven:scene-ready', () => { ready = true; }, { once: true });
+    const tick = now => {
+      if (finished) return;
+      const elapsed = now - start;
+      if (ready && elapsed >= minimum) { finish(); return; }
+      const ratio = Math.min(elapsed / minimum, .97);
+      number.textContent = String(Math.round(ratio * 100)).padStart(2, '0') + '%';
+      bar.style.transform = 'translateX(' + ((ratio - 1) * 100) + '%)';
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+    // Never trap the visitor behind the intro if WebGL, fonts or JS fail.
+    setTimeout(finish, 6500);
+    window.addEventListener('pageshow', e => { if (e.persisted) finish(); });
+  })();
+  </script>
   <a class="skip" href="#contato">Pular para o contato</a>
 
   <header class="nav">
