@@ -13,7 +13,7 @@ rmSync(output, { recursive: true, force: true });
 mkdirSync(output, { recursive: true });
 const excluded = new Set(['homepage', 'dist', 'node_modules', 'build-homepage.mjs', 'vercel.json']);
 for (const entry of readdirSync(root, { withFileTypes: true })) {
-  if (entry.name.startsWith('.') || excluded.has(entry.name)) continue;
+  if (entry.name.startsWith('.') || excluded.has(entry.name) || entry.name.endsWith('.zip')) continue;
   cpSync(join(root, entry.name), join(output, entry.name), { recursive: true });
 }
 cpSync(join(app, 'dist'), join(output, 'homepage'), { recursive: true });

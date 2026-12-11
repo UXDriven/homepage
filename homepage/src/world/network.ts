@@ -1,21 +1,10 @@
 import * as THREE from 'three';
 import { easeOut, seg } from '../util';
-import type { View } from './view';
+import { pill } from './textures';
 
 /** Cena 05. O núcleo (o ponto do símbolo) conectado a LLMs, APIs, MCP, dados, agentes e automações. */
 
 const NODES = ['LLMs', 'APIs', 'MCP', 'Dados', 'Agentes', 'Automação'];
-
-function label(text: string) {
-  const cv = document.createElement('canvas'); cv.width = 320; cv.height = 96;
-  const ctx = cv.getContext('2d')!;
-  ctx.fillStyle = 'rgba(21,25,27,.92)'; ctx.beginPath(); ctx.roundRect(4, 4, 312, 88, 44); ctx.fill();
-  ctx.strokeStyle = 'rgba(240,243,234,.25)'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = '#d7ff5f'; ctx.beginPath(); ctx.arc(46, 48, 9, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#f0f3ea'; ctx.font = '500 38px "Space Grotesk", Arial'; ctx.textBaseline = 'middle'; ctx.fillText(text, 72, 50);
-  const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
 
 export class Network {
   group = new THREE.Group();
@@ -32,7 +21,7 @@ export class Network {
     const pg = new THREE.SphereGeometry(.06, 12, 8);
     const pm = new THREE.MeshBasicMaterial({ color: '#d7ff5f' });
     NODES.forEach((n) => {
-      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: label(n), transparent: true, depthWrite: false }));
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: pill(n), transparent: true, depthWrite: false }));
       s.scale.set(1.5, .45, 1);
       const pulse = new THREE.Mesh(pg, pm);
       this.ring.add(s); this.group.add(pulse);
@@ -44,12 +33,7 @@ export class Network {
     this.group.add(this.lines);
   }
 
-  update(v: View, t: number, p: number, w: number) {
-    this.group.visible = w > 0.005;
-    if (!this.group.visible) return;
-    const fit = Math.min(v.zone.w / 6.4, v.zone.h / 4.6);
-    this.group.position.set(v.zone.x, v.zone.y + (v.mobile ? -v.h * .02 : 0), 0);
-    this.group.scale.setScalar(fit * easeOut(w));
+  update(t: number, p: number) {
     const pos = this.lines.geometry.getAttribute('position') as THREE.BufferAttribute;
     const tmp = new THREE.Vector3();
     const spin = t * .12 + p * 1.6;
@@ -70,6 +54,6 @@ export class Network {
     this.core.scale.setScalar(pulse);
     this.halo.scale.setScalar(1 + ((t * .6) % 1) * .8);
     (this.halo.material as THREE.MeshBasicMaterial).opacity = (1 - ((t * .6) % 1)) * .6;
-    this.halo.lookAt(0, 0, 100);
+    this.halo.rotation.set(0, 0, 0);
   }
 }

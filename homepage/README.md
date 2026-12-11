@@ -1,18 +1,31 @@
-# UXDriven® — Do ruído ao produto
+# UXDriven® — Do ruído ao produto (v2)
 
-Site roteirizado por scroll: sete cenas que mudam de ambiente conforme a pessoa rola a página.
+Site roteirizado por scroll: uma câmera atravessa um **mundo 3D contínuo** com nove ambientes.
+Nada aparece e some na frente de uma câmera parada: os ambientes ficam em lugares diferentes do mundo e a câmera viaja entre eles.
 
-| Cena | O que acontece | Arquivo |
-|---|---|---|
-| 01 Ruído | Partículas soltas são puxadas pelo "U" (ímã) e formam a marca. O mouse também atrai o ruído. | `src/gl/particles.ts` |
-| 02 Descobrir | Post-its de pesquisa se agrupam num mapa de afinidade (Confiança, Tempo, Clareza). | `src/gl/postits.ts` |
-| 03 Desenhar | Tela dividida: celular 3D em cima (wireframe → UI), esteira de artefatos embaixo. | `src/gl/phone.ts` + HTML |
-| 04 Construir | A câmera mergulha pela tela do celular; o terminal digita e os blocos da página se encaixam. | `src/gl/phone.ts`, `src/gl/blocks.ts` |
-| 05 Time-lapse | A mesma tela em 5 estados (rabisco → IA) com crossfade. | HTML/CSS em `index.html` |
-| 06 Evoluir | Núcleo conectado a LLMs, APIs, MCP, dados, agentes e automações; KPIs ilustrativos. | `src/gl/network.ts` |
-| 07 Deploy | A mesma nuvem de partículas vira "v1.0". | `src/gl/particles.ts` |
+| # | Ambiente | Movimento de câmera | Arquivo |
+|---|---|---|---|
+| 01 | Ruído → marca (partículas puxadas pelo "U") | parada, depois recua e vira | `src/world/particles.ts` |
+| 02 | Sala de pesquisa (post-its viram mapa de afinidade) | travelling ao longo da parede | `src/world/env-research.ts` |
+| 03 | Fábrica de componentes (wireframe entra, componente sai) | acompanha a esteira | `src/world/env-factory.ts` |
+| 04 | Vitrine com os 4 serviços | órbita de pedestal em pedestal | `src/world/env-showcase.ts` |
+| 05 | Monólito na cidade (o "prédio") | aproximação e mergulho pela tela | `src/world/env-monolith.ts` |
+| 06 | Dentro do produto (blocos se montando + terminal) | corte escondido pelo flash | `src/world/env-inside.ts` |
+| 07 | Time-lapse da mesma tela (HTML) | deriva lenta | `index.html` |
+| 08 | Sala de controle (núcleo + LLMs, APIs, MCP…) | subida vertical pelo "poço" | `src/world/env-inside.ts` |
+| 09 | Deploy: vista aérea do mundo inteiro e o produto final (mockups desktop + mobile) sobe na frente da câmera | recuo aéreo | `src/world/final.ts` |
 
 O HUD no rodapé é o "contador de dias" da referência: `commit = round(1 + p × 247)` e versão `v0.1 → v1.0`.
+
+## Ajustar o roteiro
+
+Tudo fica em `src/world/timeline.ts`:
+
+- `CHAPTERS`: ordem e duração de cada capítulo (em alturas de tela).
+- `KEYS`: paradas da câmera — `pos` (onde está), `look` (para onde olha), `fov` (lente) e `subj` (o que centralizar no mobile).
+- `WORLD`: onde cada ambiente está no mundo.
+
+Abra o site com `?debug` (ex.: `localhost:5173/?debug`) para ver o progresso de cada capítulo e a posição da câmera, e copiar os números para uma parada nova.
 
 ## Rodar
 
@@ -31,19 +44,19 @@ npm run build:single  # um único index.html, só para preview/aprovação
 
 ## Como funciona
 
-- **Um canvas WebGL fixo** (`#gl`) atrás de todo o conteúdo; o texto é HTML real por cima (SEO, leitores de tela, seleção de texto).
-- **Cada `.stage`** tem altura de várias telas e uma área `position: sticky`. `src/main.ts` calcula, a cada frame:
-  - `p` — progresso dentro da cena (0 → 1), também exposto como a variável CSS `--p`;
-  - `w` — presença da cena na tela (0 → 1), usada para fazer as cenas 3D entrarem e saírem.
-- **Duração de cada cena:** variável `--len` (em alturas de tela) em `src/style.css`, ex.: `.s-lapse { --len: 4.4; }`.
-- **Three.js é carregado sob demanda** (`import('./gl/engine')`) depois das fontes: o primeiro texto aparece sem esperar o 3D. O bundle inicial tem ~21 KB.
+- **Um canvas WebGL fixo** (`#gl`) e um mundo só; o texto é HTML real em painéis fixos por cima (SEO, leitores de tela, seleção de texto).
+- **`.track`** só dá altura ao scroll. `src/main.ts` converte o scroll em progresso global `g` e no progresso de cada capítulo; cada painel tem uma janela `data-in`/`data-out`.
+- **Câmera** (`src/world/camera.ts`): interpola entre as paradas com suavização; nos cortes e saltos grandes, pula direto. No retrato, recua e centraliza o `subj`.
+- **Atmosfera por ambiente**: cor do céu e névoa mudam na virada de cada capítulo (`ATMOS` em `engine.ts`).
+- **Só desenha o que está perto**: cada ambiente tem centro e raio; longe da câmera, fica invisível (no deploy, tudo aparece).
+- **Three.js é carregado sob demanda** (`import('./world/engine')`) depois das fontes: o bundle inicial tem ~23 KB.
 - **Scroll suave** com Lenis.
 
 ## Acessibilidade e performance
 
 - `prefers-reduced-motion`: sem scroll suave, sem paralaxe nem ímã do mouse; as cenas continuam ligadas ao scroll (controladas pela pessoa).
-- Sem WebGL: a classe `.no-gl` esconde o canvas e a página continua completa.
-- DPR limitado a 1,5; metade das partículas no mobile; o renderer para de desenhar quando nenhuma cena 3D está visível (time-lapse, contato).
+- Sem WebGL: a classe `.no-gl` esconde o canvas e os painéis viram uma página comum, um abaixo do outro.
+- DPR limitado a 1,5; metade das partículas no mobile; a cidade usa `InstancedMesh` (um draw call); o renderer para quando o contato cobre o canvas.
 - Links de âncora, "pular para o contato", foco visível e formulário com rótulos.
 
 ## Antes de ir para produção

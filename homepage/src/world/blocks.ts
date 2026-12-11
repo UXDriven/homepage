@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { easeInOut, lerp, rng, seg } from '../util';
-import type { View } from './view';
 
 /** Cena 03. Os blocos de uma página chegam de todos os lados e se encaixam no layout, como numa obra. */
 
@@ -55,17 +54,12 @@ export class Blocks {
     this.inner.add(this.edges);
   }
 
-  update(v: View, t: number, p: number, w: number, mouse: THREE.Vector2) {
-    const k = seg(p, 0.3, 0.92);
-    this.group.visible = w > 0.005 && p > 0.24;
-    if (!this.group.visible) return;
-    // no mobile os blocos ficam menores e abaixo do terminal
-    const fit = Math.min(v.zone.w / 4.6, v.zone.h / 5.4) * (v.mobile ? 0.7 : 1);
-    this.group.position.set(v.zone.x, v.zone.y - (v.mobile ? v.h * 0.1 : 0), 0);
-    this.group.scale.setScalar(fit);
-    this.inner.rotation.y = lerp(-.5, -.18, k) + Math.sin(t * .3) * .04 + mouse.x * .02;
-    this.inner.rotation.x = .12 + mouse.y * -.015;
-    (this.edges.material as THREE.LineBasicMaterial).opacity = (.15 + .5 * seg(p, .26, .36)) * (1 - seg(k, .75, 1)) * w;
+  /** p: progresso do capítulo "Construir" (os blocos chegam entre 0.1 e 0.85) */
+  update(t: number, p: number, mouse: { x: number; y: number }) {
+    const k = seg(p, 0.1, 0.85);
+    this.inner.rotation.y = lerp(-.5, -.2, k) + Math.sin(t * .3) * .04 + mouse.x * .03;
+    this.inner.rotation.x = .1 - mouse.y * .02;
+    (this.edges.material as THREE.LineBasicMaterial).opacity = .55 * (1 - seg(k, .75, 1));
     for (const b of this.blocks) {
       const e = easeInOut(seg(k, b.delay * .55, b.delay * .55 + .45));
       b.m.position.set(lerp(b.from.x, b.to.x, e), lerp(b.from.y, b.to.y, e), lerp(b.from.z, b.to.z, e));

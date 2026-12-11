@@ -1,51 +1,48 @@
 import './style.css';
 import Lenis from 'lenis';
-import { clamp, easeOut, lerp, reducedMotion, seg } from './util';
-import type { Engine } from './gl/engine';
+import { clamp, easeOut, reducedMotion, seg } from './util';
+import { CHAPTERS, RANGES, TOTAL, type ChapterId } from './world/timeline';
+import type { Engine } from './world/engine';
 
 /* ------------------------------------------------------------------
-   Motor de scroll: cada .stage tem uma área "presa" (sticky).
-   p = progresso dentro da cena (0→1); w = presença na tela (0→1).
+   Scroll → progresso global (g) e progresso de cada capítulo (ch)
 ------------------------------------------------------------------- */
-export type StageId = 'noise' | 'discover' | 'design' | 'build' | 'lapse' | 'evolve' | 'deploy';
-export interface Stage { id: StageId; el: HTMLElement; name: string; p: number; w: number }
-
 const $ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
 const $$ = <T extends Element = HTMLElement>(s: string, r: ParentNode = document) => [...r.querySelectorAll(s)] as T[];
-
-const stages: Stage[] = $$('.stage').map((el) => ({ id: el.dataset.stage as StageId, el, name: el.dataset.name || '', p: 0, w: 0 }));
-const S = Object.fromEntries(stages.map((s) => [s.id, s])) as Record<StageId, Stage>;
 const RM = reducedMotion();
+const DEBUG = new URLSearchParams(location.search).has('debug');
 
-function measureStages() {
-  const vh = innerHeight;
-  for (const s of stages) {
-    const r = s.el.getBoundingClientRect();
-    s.p = clamp(-r.top / Math.max(1, r.height - vh));
-    s.w = Math.min(clamp((vh - r.top) / vh), clamp(r.bottom / vh));
-    s.el.style.setProperty('--p', s.p.toFixed(4));
-  }
+const track = $('.track');
+document.documentElement.style.setProperty('--total', String(TOTAL));
+const ch = Object.fromEntries(CHAPTERS.map((c) => [c.id, 0])) as Record<ChapterId, number>;
+let g = 0;
+
+function trackLen() { return Math.max(1, track.offsetHeight - innerHeight); }
+function measure() {
+  g = clamp(scrollY / trackLen());
+  for (const c of CHAPTERS) { const [a, b] = RANGES[c.id]; ch[c.id] = clamp((g - a) / (b - a)); }
 }
 
-/* ------------------------------------------------------------------
-   Scroll suave (desligado com prefers-reduced-motion)
-------------------------------------------------------------------- */
-const lenis = RM ? null : new Lenis({ lerp: 0.09, wheelMultiplier: 0.9 });
-$$<HTMLAnchorElement>('a[href^="#"]').forEach((a) => a.addEventListener('click', (e) => {
-  const id = a.getAttribute('href')!; const target = id === '#topo' ? 0 : $(id);
-  if (target === null) return;
+const lenis = RM ? null : new Lenis({ lerp: 0.085, wheelMultiplier: 0.85 });
+
+/** Navegação: leva ao início de um capítulo (um pouco adiante, já com o texto visível) */
+function go(id: ChapterId) {
+  const [a, b] = RANGES[id];
+  const y = (a + (b - a) * 0.12) * trackLen();
+  if (lenis) lenis.scrollTo(y, { duration: 2.2 }); else scrollTo(0, y);
+}
+$$<HTMLAnchorElement>('[data-go]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); go(a.dataset.go as ChapterId); }));
+$$<HTMLAnchorElement>('a[href="#contato"]').forEach((a) => a.addEventListener('click', (e) => {
   e.preventDefault();
-  if (lenis) lenis.scrollTo(target as HTMLElement | number, { offset: 0, duration: 1.6 });
-  else if (target === 0) scrollTo(0, 0); else (target as HTMLElement).scrollIntoView();
+  if (lenis) lenis.scrollTo('#contato', { duration: 2.4 }); else $('#contato').scrollIntoView();
 }));
 
 /* ------------------------------------------------------------------
-   Camadas HTML que reagem ao scroll
+   Painéis de texto: cada um tem uma janela [in, out] dentro do seu capítulo
 ------------------------------------------------------------------- */
-const hero = $('.hero'), manifesto = $('.manifesto');
-const beltTrack = $('.belt-track');
+const panels = $$('.panel').map((el) => ({ el, id: el.dataset.ch as ChapterId, a: +el.dataset.in!, b: +el.dataset.out! }));
 const flash = $('.flash');
-const buildCopy = $('.s-build .copy');
+const svcItems = $$('.svc li'), svcN = $('.svc-n');
 const termCode = $('.term-code');
 const layers = $$('.layer');
 const lapseN = $('.lapse-n'), lapseName = $('.lapse-name'), lapseDesc = $('.lapse-desc');
@@ -53,8 +50,9 @@ const lapseTicks = $$('.lapse-ticks li');
 const kpis = $$('.kpi');
 const spark = $<SVGElement>('.spark');
 const deployLog = $$('.deploy-log span');
-const releaseShowcase = $('.release-showcase');
 const hud = $('.hud'), hudStage = $('.hud-stage'), hudVer = $('.hud-ver'), hudCommit = $('.hud-commit'), hudBar = $('.hud-bar i');
+const debug = $('.debug');
+if (DEBUG) debug.hidden = false;
 
 const LAPSE = [
   ['Rabisco', 'A ideia no papel: o que a pessoa precisa fazer, em três traços.'],
@@ -64,12 +62,11 @@ const LAPSE = [
   ['Evoluído com IA', 'Um assistente resolve a tarefa em uma frase. Menos telas, mais resultado.'],
 ];
 
-// código do terminal com marcação de sintaxe: [classe, texto]
 const CODE: [string, string][] = [
   ['c', '// agenda.ts — do protótipo ao produto\n'],
   ['k', 'export async function '], ['', 'reservar'], ['', '(slot: '], ['k', 'Slot'], ['', ') {\n'],
   ['', '  '], ['k', 'const '], ['', 'ok = '], ['k', 'await '], ['', 'api.post('], ['s', "'/reservas'"], ['', ', slot);\n'],
-  ['', '  track('], ['s', "'reserva_confirmada'"], ['', ', { ms: '], ['n', 'performance.now()'], ['', ' });\n'],
+  ['', '  track('], ['s', "'reserva_confirmada'"], ['', ');\n'],
   ['', '  '], ['k', 'return '], ['', 'ok ? ui.toast('], ['s', "'Reservado ✓'"], ['', ') : ui.retry();\n'],
   ['', '}\n\n'],
   ['c', '// agente conectado via MCP\n'],
@@ -81,7 +78,7 @@ let lastChars = -1;
 function renderCode(chars: number) {
   if (chars === lastChars) return;
   lastChars = chars;
-  let left = chars; let html = '';
+  let left = chars, html = '';
   for (const [cls, txt] of CODE) {
     if (left <= 0) break;
     const part = txt.slice(0, left); left -= part.length;
@@ -92,109 +89,97 @@ function renderCode(chars: number) {
 }
 
 const fmt = (n: number, dec: number) => n.toLocaleString('pt-BR', { minimumFractionDigits: dec, maximumFractionDigits: dec });
-let lastLapse = -1;
+let lastLapse = -1, lastSvc = -1;
 
 function updateHTML() {
-  // 00 · ruído → manifesto
-  const n = S.noise.p;
-  const h = seg(n, 0.04, 0.26);
-  hero.style.opacity = String(1 - h);
-  hero.style.transform = `translateY(${-h * 40}px)`;
-  hero.style.visibility = h >= 1 ? 'hidden' : 'visible';
-  hero.inert = h >= 1;
-  const m = seg(n, 0.62, 0.8);
-  manifesto.style.opacity = String(m);
-  manifesto.style.visibility = m <= 0 ? 'hidden' : 'visible';
-  manifesto.style.transform = `translateY(${(1 - m) * 30}px)`;
+  for (const p of panels) {
+    const v = ch[p.id];
+    const inn = p.a < 0 ? 1 : seg(v, p.a, p.a + 0.06);
+    const out = p.b > 1 ? 1 : 1 - seg(v, p.b - 0.06, p.b);
+    const o = inn * out;
+    p.el.style.opacity = o.toFixed(3);
+    p.el.style.visibility = o > 0.01 ? 'visible' : 'hidden';
+    p.el.style.transform = `translateY(${(1 - inn) * 24 - (1 - out) * 24}px)`;
+  }
 
-  // 02 · esteira de artefatos (tela dividida)
-  const d = S.design.p;
-  const start = innerWidth * 0.3, end = -(beltTrack.scrollWidth - innerWidth * 0.75);
-  beltTrack.style.transform = `translate3d(${lerp(start, end, d)}px,0,0)`;
+  // vitrine: qual serviço está em foco
+  const svc = Math.min(3, Math.floor(ch.showcase * 4.25));
+  if (svc !== lastSvc) { lastSvc = svc; svcItems.forEach((li, i) => li.classList.toggle('on', i === svc)); svcN.textContent = `${svc + 1}/4`; }
 
-  // 03 · mergulho + terminal
-  const b = S.build.p;
-  const fl = clamp(1 - Math.abs(b - 0.27) / 0.06);
-  flash.style.opacity = String(fl * (RM ? 0.25 : 0.85));
-  const cv = seg(b, 0.27, 0.36);
-  buildCopy.style.opacity = String(cv);
-  buildCopy.style.transform = `translateY(${(1 - cv) * 30}px)`;
-  renderCode(Math.round(seg(b, 0.34, 0.95) * CODE_LEN));
+  // flash no mergulho pela tela do monólito
+  const fl = ch.build > 0 ? 1 - seg(ch.build, 0, 0.07) : seg(ch.monolith, 0.9, 1);
+  flash.style.opacity = String(fl * (RM ? 0.3 : 0.9));
 
-  // 04 · time-lapse (5 estados da mesma tela)
-  const f = clamp(S.lapse.p * 5 - 0.5, 0, 4);
-  layers.forEach((el, i) => {
-    // o estado de baixo fica sempre opaco; os de cima entram por crossfade
-    const o = i === 0 ? 1 : seg(f, i - 0.65, i - 0.35);
-    el.style.opacity = String(o);
-  });
+  renderCode(Math.round(seg(ch.build, 0.15, 0.9) * CODE_LEN));
+
+  // time-lapse
+  const f = clamp(ch.lapse * 5 - 0.5, 0, 4);
+  layers.forEach((el, i) => { el.style.opacity = String(i === 0 ? 1 : seg(f, i - 0.65, i - 0.35)); });
   const cur = Math.round(f);
   if (cur !== lastLapse) {
     lastLapse = cur;
-    lapseN.textContent = `${cur + 1}/5`;
-    lapseName.textContent = LAPSE[cur][0];
-    lapseDesc.textContent = LAPSE[cur][1];
+    lapseN.textContent = `${cur + 1}/5`; lapseName.textContent = LAPSE[cur][0]; lapseDesc.textContent = LAPSE[cur][1];
   }
   lapseTicks.forEach((li, i) => li.style.setProperty('--f', String(clamp(f - i + 1))));
 
-  // 05 · KPIs e gráfico
-  const e = S.evolve.p;
-  const k = easeOut(seg(e, 0.15, 0.6));
+  // sala de controle
+  const k = easeOut(seg(ch.control, 0.45, 0.85));
   kpis.forEach((el) => {
-    const to = +el.dataset.to!; const dec = +el.dataset.dec!;
+    const to = +el.dataset.to!, dec = +el.dataset.dec!;
     el.textContent = (to > 0 && k > 0 ? '+' : '') + fmt(to * k, dec) + (el.dataset.suf || '');
   });
-  spark.style.setProperty('--draw', seg(e, 0.1, 0.7).toFixed(3));
+  spark.style.setProperty('--draw', seg(ch.control, 0.42, 0.9).toFixed(3));
 
-  // 06 · deploy
-  const release = RM ? 1 : easeOut(seg(S.deploy.p, 0.30, 0.70));
-  releaseShowcase.style.setProperty('--release', release.toFixed(4));
-  releaseShowcase.classList.toggle('is-live', release > 0.98 && S.deploy.w > 0.5);
-  deployLog.forEach((s, i) => s.classList.toggle('on', S.deploy.p > 0.15 + i * 0.12));
+  deployLog.forEach((s, i) => s.classList.toggle('on', ch.deploy > 0.6 + i * 0.08));
 
-  // HUD: o contador de dias da VIGA vira o build do produto
-  const total = S.deploy.el.offsetTop + S.deploy.el.offsetHeight - innerHeight;
-  const g = clamp(scrollY / Math.max(1, total));
-  hudVer.textContent = g >= 0.999 ? 'online' : `v0.${Math.max(1, Math.floor(g * 10))}`;
+  // HUD
+  hudVer.textContent = g >= 0.999 ? 'v1.0' : `v0.${Math.max(1, Math.floor(g * 10))}`;
   hudCommit.textContent = '#' + String(Math.round(1 + g * 247)).padStart(3, '0');
   hudBar.style.transform = `scaleX(${g})`;
-  let best = stages[0];
-  for (const s of stages) if (s.w > best.w) best = s;
-  hudStage.textContent = best.name;
-  hud.style.opacity = best.w > 0.3 ? '1' : '0';
+  const c = CHAPTERS.find((c) => g < RANGES[c.id][1]) ?? CHAPTERS[CHAPTERS.length - 1];
+  hudStage.textContent = c.name;
+  const pastTrack = scrollY > trackLen() + innerHeight * 0.3;
+  hud.style.opacity = pastTrack ? '0' : '1';
 }
 
 /* ------------------------------------------------------------------
-   WebGL: carregado sob demanda (import dinâmico) para não atrasar o
-   primeiro texto na tela. Sem WebGL, a página continua completa.
+   WebGL sob demanda (o texto aparece antes)
 ------------------------------------------------------------------- */
 let gl: Engine | null = null;
-const mouseN = { x: 0, y: 0 };
-addEventListener('pointermove', (e) => {
-  mouseN.x = (e.clientX / innerWidth) * 2 - 1;
-  mouseN.y = -(e.clientY / innerHeight) * 2 + 1;
-}, { passive: true });
-
-/* ------------------------------------------------------------------
-   Loop
-------------------------------------------------------------------- */
+const mouse = { x: 0, y: 0 };
+addEventListener('pointermove', (e) => { mouse.x = (e.clientX / innerWidth) * 2 - 1; mouse.y = -(e.clientY / innerHeight) * 2 + 1; }, { passive: true });
 let needsResize = false;
 addEventListener('resize', () => { needsResize = true; });
 
 const t0 = performance.now();
 function frame(now: number) {
   lenis?.raf(now);
-  measureStages();
+  measure();
   updateHTML();
-  if (gl) {
+  // depois da trilha (contato), o canvas fica coberto: não desenha
+  if (gl && scrollY < trackLen() + innerHeight) {
     if (needsResize) { gl.resize(); needsResize = false; }
-    gl.frame(RM ? 0 : (now - t0) / 1000, mouseN);
+    const r = gl.frame(RM ? 0 : (now - t0) / 1000, g, ch, mouse);
+    if (DEBUG) debug.textContent = `g ${g.toFixed(4)}\n${CHAPTERS.map((c) => `${c.id.padEnd(9)} ${ch[c.id].toFixed(3)}`).join('\n')}\ncam ${r.pos.x.toFixed(1)}, ${r.pos.y.toFixed(1)}, ${r.pos.z.toFixed(1)}`;
   }
   requestAnimationFrame(frame);
 }
+requestAnimationFrame(frame);
+
+const fontsReady = Promise.race([
+  Promise.all([
+    document.fonts.load('700 100px "Space Grotesk"'), document.fonts.load('500 40px "Space Grotesk"'),
+    document.fonts.load('600 25px Manrope'), document.fonts.load('500 15px "DM Mono"'),
+  ]),
+  new Promise((r) => setTimeout(r, 2500)),
+]);
+fontsReady
+  .then(() => import('./world/engine'))
+  .then(({ createEngine }) => { gl = createEngine(RM); if (!gl) document.documentElement.classList.add('no-gl'); })
+  .catch((err) => { console.error(err); document.documentElement.classList.add('no-gl'); });
 
 /* ------------------------------------------------------------------
-   Formulário (no site final, ligar a um endpoint: Formspree, Resend, CRM…)
+   Formulário (no site final: Formspree, Resend ou CRM)
 ------------------------------------------------------------------- */
 const form = $<HTMLFormElement>('.brief');
 form.addEventListener('submit', (e) => {
@@ -202,27 +187,7 @@ form.addEventListener('submit', (e) => {
   const status = $('.form-status', form);
   const data = new FormData(form);
   if (!String(data.get('nome')).trim() || !/^\S+@\S+\.\S+$/.test(String(data.get('email')))) {
-    status.textContent = 'Preencha nome e um e-mail válido.';
-    return;
+    status.textContent = 'Preencha nome e um e-mail válido.'; return;
   }
   status.textContent = 'Briefing pronto. Neste preview nada é enviado; no site final ele vai direto para o seu e-mail.';
 });
-
-/* ------------------------------------------------------------------
-   Início: o HTML já está na tela; o WebGL entra quando as fontes carregam
-   (as texturas e as partículas usam as fontes da marca).
-------------------------------------------------------------------- */
-requestAnimationFrame(frame);
-const fontsReady = Promise.race([
-  Promise.all([
-    document.fonts.load('700 100px "Space Grotesk"'),
-    document.fonts.load('500 40px "Space Grotesk"'),
-    document.fonts.load('600 25px Manrope'),
-    document.fonts.load('500 15px "DM Mono"'),
-  ]),
-  new Promise((r) => setTimeout(r, 2500)),
-]);
-fontsReady
-  .then(() => import('./gl/engine'))
-  .then(({ createEngine }) => { gl = createEngine(S, RM); if (!gl) document.documentElement.classList.add('no-gl'); })
-  .catch(() => document.documentElement.classList.add('no-gl'));
