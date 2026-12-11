@@ -56,12 +56,11 @@ export function createEngine(S: Record<StageId, Stage>, RM: boolean): Engine | n
     // mouse no plano z = 0: é o "ímã" que puxa o ruído
     if (!RM) mouse.set(mouseN.x * v.w / 2, mouseN.y * v.h / 2);
 
-    // 00/06 · partículas: ruído → marca, marca → v1.0
+    // 00/06 · partículas: ruído → marca; no deploy a marca se dissolve e revela o produto.
     const deployLeads = S.deploy.w > S.noise.w;
-    const m1 = deployLeads ? 1 : seg(S.noise.p, 0.12, 0.62);
-    const m2 = deployLeads ? seg(S.deploy.p, 0.05, 0.5) : 0;
-    const dim = deployLeads ? 1 : 1 - seg(S.noise.p, 0.86, 1) * 0.6;
-    particles.update(v, t, m1, m2, Math.max(S.noise.w, S.deploy.w) * dim, mouse);
+    const m1 = deployLeads ? 1 - seg(S.deploy.p, 0.12, 0.48) : seg(S.noise.p, 0.12, 0.62);
+    const dim = deployLeads ? (RM ? 0 : 1 - seg(S.deploy.p, 0.18, 0.52)) : 1 - seg(S.noise.p, 0.86, 1) * 0.6;
+    particles.update(v, t, m1, 0, Math.max(S.noise.w, S.deploy.w) * dim, mouse);
 
     // 01 · mapa de afinidade
     postits.update(v, t, S.discover.p, S.discover.w);

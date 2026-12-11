@@ -52,7 +52,8 @@ const lapseN = $('.lapse-n'), lapseName = $('.lapse-name'), lapseDesc = $('.laps
 const lapseTicks = $$('.lapse-ticks li');
 const kpis = $$('.kpi');
 const spark = $<SVGElement>('.spark');
-const deployLog = $$('.deploy-log span');
+const deployLog = $('.deploy-log span');
+const releaseShowcase = $('.release-showcase');
 const hud = $('.hud'), hudStage = $('.hud-stage'), hudVer = $('.hud-ver'), hudCommit = $('.hud-commit'), hudBar = $('.hud-bar i');
 
 const LAPSE = [
@@ -100,8 +101,10 @@ function updateHTML() {
   hero.style.opacity = String(1 - h);
   hero.style.transform = `translateY(${-h * 40}px)`;
   hero.style.visibility = h >= 1 ? 'hidden' : 'visible';
+  hero.inert = h >= 1;
   const m = seg(n, 0.62, 0.8);
   manifesto.style.opacity = String(m);
+  manifesto.style.visibility = m <= 0 ? 'hidden' : 'visible';
   manifesto.style.transform = `translateY(${(1 - m) * 30}px)`;
 
   // 02 · esteira de artefatos (tela dividida)
@@ -144,12 +147,15 @@ function updateHTML() {
   spark.style.setProperty('--draw', seg(e, 0.1, 0.7).toFixed(3));
 
   // 06 · deploy
+  const release = RM ? 1 : easeOut(seg(S.deploy.p, 0.30, 0.70));
+  releaseShowcase.style.setProperty('--release', release.toFixed(4));
+  releaseShowcase.classList.toggle('is-live', release > 0.98 && S.deploy.w > 0.5);
   deployLog.forEach((s, i) => s.classList.toggle('on', S.deploy.p > 0.15 + i * 0.12));
 
   // HUD: o contador de dias da VIGA vira o build do produto
   const total = S.deploy.el.offsetTop + S.deploy.el.offsetHeight - innerHeight;
   const g = clamp(scrollY / Math.max(1, total));
-  hudVer.textContent = g >= 0.999 ? 'v1.0' : `v0.${Math.max(1, Math.floor(g * 10))}`;
+  hudVer.textContent = g >= 0.999 ? 'online' : `v0.${Math.max(1, Math.floor(g * 10))}`;
   hudCommit.textContent = '#' + String(Math.round(1 + g * 247)).padStart(3, '0');
   hudBar.style.transform = `scaleX(${g})`;
   let best = stages[0];
